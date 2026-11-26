@@ -84,16 +84,17 @@ class SpectrogramConverter:
         ).to(self.device)
 
         # https://pytorch.org/audio/stable/generated/torchaudio.transforms.InverseMelScale.html
+        # NOTE: Current torchaudio solves the inverse mel problem directly
+        # (least squares) and no longer accepts the iterative-SGD arguments
+        # (max_iter / tolerance_loss / tolerance_change / sgdargs) that this
+        # code passed to torchaudio 0.x. SpectrogramParams.max_mel_iters is
+        # therefore unused now; it is kept in the params for compatibility.
         self.inverse_mel_scaler = torchaudio.transforms.InverseMelScale(
             n_stft=params.n_fft // 2 + 1,
             n_mels=params.num_frequencies,
             sample_rate=params.sample_rate,
             f_min=params.min_frequency,
             f_max=params.max_frequency,
-            max_iter=params.max_mel_iters,
-            tolerance_loss=1e-5,
-            tolerance_change=1e-8,
-            sgdargs=None,
             norm=params.mel_scale_norm,
             mel_scale=params.mel_scale_type,
         ).to(self.device)

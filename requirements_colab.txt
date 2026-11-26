@@ -1,0 +1,37 @@
+# Riffusion on Google Colab -- additional / pinned dependencies.
+#
+# Verified locally on Python 3.12 with the versions below
+# (diffusers 0.36.0 + transformers 4.57.6 + torch 2.9.1 CPU).
+#
+# Deliberately NOT listed here:
+#   torch, torchaudio, torchvision, numpy, scipy, pillow
+# Colab images ship their own CUDA builds of these; reinstalling them
+# from PyPI breaks the preinstalled stack. Only install this file.
+#
+# Version policy (decided 2026-11-26):
+#   - transformers stays on the 4.57.x line. The 5.x line removes APIs
+#     this codebase still relies on (e.g. CLIPFeatureExtractor-era
+#     components and the prompt-weighting helper's assumptions).
+#   - diffusers is pinned to a release verified against transformers
+#     4.57.x, not to whatever is newest.
+diffusers==0.36.0
+transformers==4.57.6
+accelerate>=0.34,<2
+huggingface-hub>=0.34,<1.0
+safetensors
+
+# riffusion runtime dependencies not preinstalled on Colab
+argh
+dacite
+pydub
+soundfile
+plotly
+
+# Stem splitting (riffusion.audio_splitter.split_audio).
+# demucs replaced the removed torchaudio HDemucs code path.
+demucs>=4.0,<5
+
+# Only needed for the optional Flask server (riffusion.server).
+# The Colab notebook does not use them.
+flask
+flask_cors

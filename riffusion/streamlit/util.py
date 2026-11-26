@@ -11,7 +11,6 @@ import torch
 from diffusers import DiffusionPipeline, StableDiffusionImg2ImgPipeline, StableDiffusionPipeline
 from PIL import Image
 
-from riffusion.audio_splitter import AudioSplitter
 from riffusion.riffusion_pipeline import RiffusionPipeline
 from riffusion.spectrogram_image_converter import SpectrogramImageConverter
 from riffusion.spectrogram_params import SpectrogramParams
@@ -68,8 +67,8 @@ def load_stable_diffusion_pipeline(
     pipeline = StableDiffusionPipeline.from_pretrained(
         checkpoint,
         revision="main",
-        torch_dtype=dtype,
-        safety_checker=lambda images, **kwargs: (images, False),
+        dtype=dtype,
+        safety_checker=None,
     ).to(device)
 
     pipeline.scheduler = get_scheduler(scheduler, config=pipeline.scheduler.config)
@@ -136,8 +135,8 @@ def load_stable_diffusion_img2img_pipeline(
     pipeline = StableDiffusionImg2ImgPipeline.from_pretrained(
         checkpoint,
         revision="main",
-        torch_dtype=dtype,
-        safety_checker=lambda images, **kwargs: (images, False),
+        dtype=dtype,
+        safety_checker=None,
     ).to(device)
 
     pipeline.scheduler = get_scheduler(scheduler, config=pipeline.scheduler.config)
@@ -291,11 +290,6 @@ def select_checkpoint(container: T.Any = st.sidebar) -> str:
 @st.cache_data
 def load_audio_file(audio_file: io.BytesIO) -> pydub.AudioSegment:
     return pydub.AudioSegment.from_file(audio_file)
-
-
-@st.cache_resource
-def get_audio_splitter(device: str = "cuda"):
-    return AudioSplitter(device=device)
 
 
 @st.cache_resource

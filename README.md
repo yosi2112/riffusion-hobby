@@ -220,3 +220,29 @@ The results of `mypy .`, `black .`, and `ruff .` *must* be clean to accept a PR.
 CI is run through GitHub Actions from `.github/workflows/ci.yml`.
 
 Contributions are welcome through pull requests.
+
+## Running on Google Colab (this fork)
+
+This fork adds support for running Riffusion on current Google Colab
+runtimes. Open `Riffusion_Colab.ipynb` in Colab, select a GPU runtime,
+and run the cells from the top.
+
+Notes:
+
+- Dependencies for Colab live in `requirements_colab.txt`. It does not
+  reinstall torch/torchaudio; Colab's own CUDA builds are used as-is.
+- `transformers` is pinned to the 4.57.x line, and `diffusers` to
+  0.36.0, which is the combination verified against this codebase.
+- The traced UNet is disabled by default: it is a TorchScript artifact
+  from the original 2022 stack and is not reliable on current runtimes.
+  Pass `use_traced_unet=True` to `RiffusionPipeline.load_checkpoint`
+  only if you specifically want to try it.
+- Stem splitting (`riffusion.audio_splitter.split_audio`) now uses the
+  `demucs` package. The deprecated torchaudio HDemucs class was removed
+  because the torchaudio APIs it used no longer exist.
+- The Streamlit playground and the Flask server are not part of the
+  Colab support scope; the notebook runs everything in-process.
+
+Local verification (Python 3.12, CPU): module imports and the
+model-free unit tests in `test/` pass with the pinned versions above.
+GPU inference itself must be verified in an actual Colab session.

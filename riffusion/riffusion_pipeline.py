@@ -10,14 +10,14 @@ import typing as T
 
 import numpy as np
 import torch
+from diffusers import DiffusionPipeline
 from diffusers.models import AutoencoderKL, UNet2DConditionModel
-from diffusers.pipeline_utils import DiffusionPipeline
 from diffusers.pipelines.stable_diffusion.safety_checker import StableDiffusionSafetyChecker
 from diffusers.schedulers import DDIMScheduler, LMSDiscreteScheduler, PNDMScheduler
 from diffusers.utils import logging
 from huggingface_hub import hf_hub_download
 from PIL import Image
-from transformers import CLIPFeatureExtractor, CLIPTextModel, CLIPTokenizer
+from transformers import CLIPImageProcessor, CLIPTextModel, CLIPTokenizer
 
 from riffusion.datatypes import InferenceInput
 from riffusion.external.prompt_weighting import get_weighted_text_embeddings
@@ -46,8 +46,8 @@ class RiffusionPipeline(DiffusionPipeline):
         tokenizer: CLIPTokenizer,
         unet: UNet2DConditionModel,
         scheduler: T.Union[DDIMScheduler, PNDMScheduler, LMSDiscreteScheduler],
-        safety_checker: StableDiffusionSafetyChecker,
-        feature_extractor: CLIPFeatureExtractor,
+        safety_checker: T.Optional[StableDiffusionSafetyChecker],
+        feature_extractor: CLIPImageProcessor,
     ):
         super().__init__()
         self.register_modules(
@@ -64,7 +64,10 @@ class RiffusionPipeline(DiffusionPipeline):
     def load_checkpoint(
         cls,
         checkpoint: str,
-        use_traced_unet: bool = True,
+        # The traced UNet is a TorchScript artifact produced with a very old
+        # torch/diffusers stack and is not reliable on current runtimes
+        # (e.g. Google Colab), so it is opt-in only.
+        use_traced_unet: bool = False,
         channels_last: bool = False,
         dtype: torch.dtype = torch.float16,
         device: str = "cuda",
@@ -92,10 +95,11 @@ class RiffusionPipeline(DiffusionPipeline):
         pipeline = RiffusionPipeline.from_pretrained(
             checkpoint,
             revision="main",
-            torch_dtype=dtype,
-            # Disable the NSFW filter, causes incorrect false positives
-            # TODO(hayk): Disable the "you have passed a non-standard module" warning from this.
-            safety_checker=lambda images, **kwargs: (images, False),
+            dtype=dtype,
+            # Disable the NSFW filter, causes incorrect false positives.
+            # Current diffusers disables the checker with None; the callable
+            # accepted by diffusers 0.9 is no longer a valid component.
+            safety_checker=None,
             low_cpu_mem_usage=low_cpu_mem_usage,
             local_files_only=local_files_only,
             cache_dir=cache_dir,
